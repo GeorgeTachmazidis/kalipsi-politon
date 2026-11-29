@@ -277,7 +277,7 @@ export default function Home() {
         <h1 className="text-lg md:text-xl font-bold text-sky-400 uppercase tracking-wider mb-3">
           🌐 ΚΑΛΥΨΗ ΠΩΛΗΤΩΝ Β. ΕΛΛΑΔΑΣ
         </h1>
-        <div className="flex justify-center gap-1.5 flex-wrap">
+        <div className="grid grid-cols-3 sm:flex sm:justify-center gap-1.5">
           <ToolbarBtn icon={<Upload size={14} />} label="UPLOAD" color="bg-blue-500" onClick={() => fileRef.current?.click()} />
           <ToolbarBtn icon={<Save size={14} />} label="ΑΠΟΘΗΚΕΥΣΗ" color="bg-green-500" onClick={handleSave} />
           <ToolbarBtn icon={<Download size={14} />} label="BACKUP" color="bg-yellow-500" onClick={handleBackup} />
@@ -380,10 +380,11 @@ function ToolbarBtn({ icon, label, color, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`${color} hover:opacity-90 text-white px-3 py-2 rounded-md font-semibold text-[11px] uppercase flex items-center gap-1.5 transition-opacity`}
+      className={`${color} hover:opacity-90 text-white px-3 py-2 rounded-md font-semibold text-[11px] uppercase flex items-center justify-center gap-1.5 transition-opacity`}
     >
       {icon}
       {label}
     </button>
   );
 }
+ 
