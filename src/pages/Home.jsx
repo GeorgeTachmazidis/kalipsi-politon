@@ -8,7 +8,6 @@ import CountyFilter from "@/components/sales/CountyFilter";
 import SellerManageModal from "@/components/sales/SellerManageModal";
 import CollapsibleSection from "@/components/sales/CollapsibleSection";
 import SellerCard from "@/components/sales/SellerCard";
-import { useToast } from "@/components/ui/use-toast";
 import {
   Upload,
   Save,
@@ -47,7 +46,6 @@ function loadSellers() {
 }
 
 export default function Home() {
-  const { toast } = useToast();
   const [data, setData] = useState(loadLocal);
   const [notes, setNotes] = useState(loadLocalNotes);
   const [activeCounty, setActiveCounty] = useState(null);
@@ -55,11 +53,11 @@ export default function Home() {
   const [manageOpen, setManageOpen] = useState(false);
   const [sellers, setSellers] = useState(loadSellers);
   const [selectedCounties, setSelectedCounties] = useState([]);
+  const [statusMsg, setStatusMsg] = useState("");
   const fileRef = useRef(null);
 
   const isMobile = useRef(typeof window !== "undefined" && window.innerWidth < 768).current;
 
-  // Persist to localStorage on every change
   useEffect(() => {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(data));
@@ -84,6 +82,12 @@ export default function Home() {
     }
   }, [sellers]);
 
+  useEffect(() => {
+    if (!statusMsg) return;
+    const t = setTimeout(() => setStatusMsg(""), 3000);
+    return () => clearTimeout(t);
+  }, [statusMsg]);
+
   const updateVisit = useCallback((id, delta) => {
     setData((prev) => ({
       ...prev,
@@ -96,15 +100,11 @@ export default function Home() {
       localStorage.setItem(LS_KEY, JSON.stringify(data));
       localStorage.setItem("sales_notes", JSON.stringify(notes));
       localStorage.setItem("sales_sellers", JSON.stringify(sellers));
-      toast({ title: "✅ Αποθηκεύτηκε τοπικά" });
+      setStatusMsg("✅ Αποθηκεύτηκε τοπικά");
     } catch (e) {
-      toast({
-        title: "⚠️ Σφάλμα αποθήκευσης",
-        description: String(e?.message || e),
-        variant: "destructive",
-      });
+      setStatusMsg(`⚠️ Σφάλμα αποθήκευσης: ${String(e?.message || e)}`);
     }
-  }, [data, notes, sellers, toast]);
+  }, [data, notes, sellers]);
 
   const handleBackup = useCallback(() => {
     let txt = "# Backup ΚΑΛΥΨΗ ΠΩΛΗΤΩΝ - " + new Date().toLocaleDateString("el-GR") + "\n";
@@ -158,12 +158,12 @@ export default function Home() {
 
         setData(newData);
         setNotes(newNotes);
-        toast({ title: "📂 Αρχείο φορτώθηκε" });
+        setStatusMsg("📂 Αρχείο φορτώθηκε");
       };
       reader.readAsText(file);
       e.target.value = "";
     },
-    [data, notes, toast]
+    [data, notes]
   );
 
   const handleReset = useCallback(() => {
@@ -172,6 +172,7 @@ export default function Home() {
       localStorage.removeItem("sales_notes");
       setData({});
       setNotes({});
+      setStatusMsg("🗑️ Έγινε RESET");
     }
   }, []);
 
@@ -201,7 +202,6 @@ export default function Home() {
     });
   }, []);
 
-  // Dynamic seller roster → county map & sorted IDs
   const countyIdMap = useMemo(() => invertSellers(sellers), [sellers]);
   const allSellerIds = useMemo(
     () => Object.keys(sellers).map(Number).sort((a, b) => a - b),
@@ -249,7 +249,6 @@ export default function Home() {
     });
   }, []);
 
-  // County filter → set of visible IDs (null = all)
   const countyIdSet = selectedCounties.length
     ? new Set(selectedCounties.flatMap((c) => countyIdMap[c] || []))
     : null;
@@ -264,7 +263,6 @@ export default function Home() {
     ? allSellerIds.filter((id) => countyIdSet.has(id))
     : allSellerIds;
 
-  // Filter & sort: active first, then completed (faded)
   const filteredIds = allSellerIds.filter(
     (id) => !countyIdSet || countyIdSet.has(id)
   );
@@ -288,6 +286,11 @@ export default function Home() {
           <ToolbarBtn icon={<Trash2 size={14} />} label="RESET" color="bg-red-500" onClick={handleReset} />
           <input type="file" ref={fileRef} className="hidden" onChange={handleUpload} accept=".txt" />
         </div>
+        {statusMsg && (
+          <div className="mt-2.5 text-xs font-medium text-emerald-300 bg-slate-900/70 inline-block px-3 py-1 rounded-md border border-slate-700">
+            {statusMsg}
+          </div>
+        )}
       </div>
 
       {/* County filter — collapsible on mobile */}
