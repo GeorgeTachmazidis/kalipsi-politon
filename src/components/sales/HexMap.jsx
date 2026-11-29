@@ -6,7 +6,7 @@ const HW = 70; // hex width
 const HH = 80; // hex height (≈ regular: W/H = 0.875)
 const S = HW; // horizontal step = hex width
 const V = 60; // vertical step = 0.75 * hex height
-const GRID_W = 560;
+const GRID_W = 580;
 const GRID_H = 360;
 
 const HEX = "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)";
