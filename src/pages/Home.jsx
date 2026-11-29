@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { isComplete, getTarget, DEFAULT_SELLERS, invertSellers } from "@/lib/salesConfig";
-import { base44 } from "@/api/base44Client";
+import { isComplete, DEFAULT_SELLERS, invertSellers } from "@/lib/salesConfig";
 import HexMap from "@/components/sales/HexMap";
 import StatsPanel from "@/components/sales/StatsPanel";
 import CountyModal from "@/components/sales/CountyModal";
@@ -48,6 +47,7 @@ function loadSellers() {
 }
 
 export default function Home() {
+  const { toast } = useToast();
   const [data, setData] = useState(loadLocal);
   const [notes, setNotes] = useState(loadLocalNotes);
   const [activeCounty, setActiveCounty] = useState(null);
@@ -56,46 +56,33 @@ export default function Home() {
   const [sellers, setSellers] = useState(loadSellers);
   const [selectedCounties, setSelectedCounties] = useState([]);
   const fileRef = useRef(null);
-  
+
   const isMobile = useRef(typeof window !== "undefined" && window.innerWidth < 768).current;
 
   // Persist to localStorage on every change
   useEffect(() => {
-    localStorage.setItem(LS_KEY, JSON.stringify(data));
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+    } catch {
+      // ignore
+    }
   }, [data]);
 
   useEffect(() => {
-    localStorage.setItem("sales_notes", JSON.stringify(notes));
+    try {
+      localStorage.setItem("sales_notes", JSON.stringify(notes));
+    } catch {
+      // ignore
+    }
   }, [notes]);
 
   useEffect(() => {
-    localStorage.setItem("sales_sellers", JSON.stringify(sellers));
+    try {
+      localStorage.setItem("sales_sellers", JSON.stringify(sellers));
+    } catch {
+      // ignore
+    }
   }, [sellers]);
-
-  // First visit on a new device: restore saved data from the database
-  useEffect(() => {
-    if (Object.keys(loadLocal()).length > 0) return;
-    let active = true;
-    (async () => {
-      const records = await base44.entities.SalesData.list();
-      if (!active || !records.length) return;
-      const d = {};
-      const n = {};
-      const s = {};
-      records.forEach((r) => {
-        if (r.seller_id == null) return;
-        d[r.seller_id] = r.visits || 0;
-        if (r.notes) n[r.seller_id] = r.notes;
-        if (Array.isArray(r.counties) && r.counties.length) s[r.seller_id] = r.counties;
-      });
-      setData((prev) => ({ ...prev, ...d }));
-      setNotes((prev) => ({ ...prev, ...n }));
-      setSellers((prev) => ({ ...prev, ...s }));
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const updateVisit = useCallback((id, delta) => {
     setData((prev) => ({
@@ -104,38 +91,20 @@ export default function Home() {
     }));
   }, []);
 
-  const handleSave = useCallback(async () => {
-    localStorage.setItem(LS_KEY, JSON.stringify(data));
-    localStorage.setItem("sales_notes", JSON.stringify(notes));
+  const handleSave = useCallback(() => {
     try {
-      const existing = await base44.entities.SalesData.list();
-      const byId = new Map(existing.map((r) => [r.seller_id, r]));
-      const creates = [];
-      const updates = [];
-      const ids = new Set([
-        ...Object.keys(sellers).map(Number),
-        ...Object.keys(data).map(Number),
-        ...Object.keys(notes).map(Number),
-      ]);
-      ids.forEach((id) => {
-        if (isNaN(id)) return;
-        const rec = {
-          seller_id: id,
-          visits: data[id] || 0,
-          notes: notes[id] || "",
-          counties: sellers[id] || [],
-        };
-        const ex = byId.get(id);
-        if (ex) updates.push({ id: ex.id, ...rec });
-        else creates.push(rec);
-      });
-      if (creates.length) await base44.entities.SalesData.bulkCreate(creates);
-      if (updates.length) await base44.entities.SalesData.bulkUpdate(updates);
-      toast.success("✅ Αποθηκεύτηκε στη βάση");
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+      localStorage.setItem("sales_notes", JSON.stringify(notes));
+      localStorage.setItem("sales_sellers", JSON.stringify(sellers));
+      toast({ title: "✅ Αποθηκεύτηκε τοπικά" });
     } catch (e) {
-      toast.error(`⚠️ Σφάλμα αποθήκευσης: ${String(e?.message || e)}`);
+      toast({
+        title: "⚠️ Σφάλμα αποθήκευσης",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
     }
-  }, [data, notes, sellers]);
+  }, [data, notes, sellers, toast]);
 
   const handleBackup = useCallback(() => {
     let txt = "# Backup ΚΑΛΥΨΗ ΠΩΛΗΤΩΝ - " + new Date().toLocaleDateString("el-GR") + "\n";
@@ -155,7 +124,7 @@ export default function Home() {
 
   const handleUpload = useCallback(
     (e) => {
-      const file = e.target.files[0];
+      const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
