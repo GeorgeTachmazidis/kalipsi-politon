@@ -1,6 +1,7 @@
 import { TRAD, FRAG, getTarget, isComplete } from "@/lib/salesConfig";
 
 const STORAGE_KEY = "kalipsi_bimonthly_snapshots_v1";
+const LIVE_COMMENT_KEY = "kalipsi_live_bimonthly_comment_v1";
 
 const GREEK_MONTH_NAMES = [
   "Ιανουάριος",
@@ -179,6 +180,28 @@ export function compareWithPreviousSnapshot(currentSnap, prevSnap) {
   };
 }
 
+export function loadLiveBimonthlyComment() {
+  try {
+    return localStorage.getItem(LIVE_COMMENT_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveLiveBimonthlyComment(comment = "") {
+  try {
+    const clean = String(comment ?? "");
+    if (clean.trim()) {
+      localStorage.setItem(LIVE_COMMENT_KEY, clean);
+      return clean;
+    }
+    localStorage.removeItem(LIVE_COMMENT_KEY);
+    return "";
+  } catch {
+    return "";
+  }
+}
+
 export function loadBimonthlySnapshots() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -198,9 +221,11 @@ export function persistSnapshots(list) {
   }
 }
 
- export function saveBimonthlySnapshot(params = {}) {
+export function saveBimonthlySnapshot(params = {}) {
   const effectiveComment =
-    typeof params.comment === "string" ? params.comment : loadLiveBimonthlyComment();
+    typeof params.comment === "string"
+      ? params.comment
+      : loadLiveBimonthlyComment();
 
   const snap = createBimonthlySnapshot({
     ...params,
@@ -294,31 +319,6 @@ export function exportSnapshotsToExcelCsv(periods = []) {
     });
   });
 
-const LIVE_COMMENT_KEY = "kalipsi_live_bimonthly_comment_v1";
-
-export function loadLiveBimonthlyComment() {
-  try {
-    return localStorage.getItem(LIVE_COMMENT_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-export function saveLiveBimonthlyComment(comment = "") {
-  try {
-    const clean = String(comment ?? "");
-    if (clean.trim()) {
-      localStorage.setItem(LIVE_COMMENT_KEY, clean);
-    } else {
-      localStorage.removeItem(LIVE_COMMENT_KEY);
-    }
-    return clean.trim() ? clean : "";
-  } catch {
-    return "";
-  }
-}
-
-  
   const csvContent = "\uFEFF" + lines.join("\r\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
