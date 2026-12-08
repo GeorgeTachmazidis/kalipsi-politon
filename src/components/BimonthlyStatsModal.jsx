@@ -15,8 +15,7 @@ import {
   createBimonthlySnapshot,
   compareWithPreviousSnapshot,
   exportSnapshotsToExcelCsv,
-} from "@/utils/bimonthlyStatsStorage";
-
+} from "@/bimonthlyStatsStorage";
 export default function BimonthlyStatsModal({
   isOpen,
   onClose,
