@@ -103,13 +103,12 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [statusMsg]);
 
-const handleSaveLiveComment = useCallback((text) => {
-  const saved = saveLiveBimonthlyComment(text);
-  setLiveComment(saved);
-  setStatusMsg(saved ? "💬 Αποθηκεύτηκε το σχόλιο διμήνου" : "🧹 Διαγράφηκε το σχόλιο διμήνου");
-}, []);
+  const handleSaveLiveComment = useCallback((text) => {
+    const saved = saveLiveBimonthlyComment(text);
+    setLiveComment(saved);
+    setStatusMsg(saved ? "💬 Αποθηκεύτηκε το σχόλιο διμήνου" : "🧹 Διαγράφηκε το σχόλιο διμήνου");
+  }, []);
 
-  
   const updateVisit = useCallback((id, delta) => {
     setData((prev) => ({
       ...prev,
@@ -192,11 +191,12 @@ const handleSaveLiveComment = useCallback((text) => {
     const { snapshots: updated } = saveBimonthlySnapshot({
       data,
       sellers,
+      comment: liveComment,
       source: "manual",
     });
     setBimonthlySnapshots(updated);
     setStatusMsg("📸 Αποθηκεύτηκε snapshot διμήνου");
-  }, [data, sellers]);
+  }, [data, sellers, liveComment]);
 
   const handleUpdateSnapshotComment = useCallback((snapshotId, comment) => {
     const updated = updateSnapshotComment(snapshotId, comment);
@@ -215,9 +215,11 @@ const handleSaveLiveComment = useCallback((text) => {
       const { snapshots: updated } = saveBimonthlySnapshot({
         data,
         sellers,
+        comment: liveComment,
         source: "reset",
       });
       setBimonthlySnapshots(updated);
+      setLiveComment("");
 
       localStorage.removeItem(LS_KEY);
       localStorage.removeItem("sales_notes");
@@ -225,7 +227,7 @@ const handleSaveLiveComment = useCallback((text) => {
       setNotes({});
       setStatusMsg("🗑️ Έγινε RESET (κρατήθηκε snapshot)");
     }
-  }, [data, sellers]);
+  }, [data, sellers, liveComment]);
 
   const saveNote = useCallback((id, text) => {
     setNotes((prev) => ({ ...prev, [id]: text }));
@@ -425,17 +427,16 @@ const handleSaveLiveComment = useCallback((text) => {
         onDelete={deleteSeller}
       />
       <BimonthlyStatsModal
-  isOpen={statsOpen}
-  onClose={() => setStatsOpen(false)}
-  data={data}
-  sellers={sellers}
-  snapshots={bimonthlySnapshots}
-  liveComment={liveComment}
-  onSaveLiveComment={handleSaveLiveComment}
-  onSaveManualSnapshot={handleSaveManualSnapshot}
-  onUpdateComment={handleUpdateSnapshotComment}
-  onDeleteSnapshot={handleDeleteSnapshot}
-/>
+        isOpen={statsOpen}
+        onClose={() => setStatsOpen(false)}
+        data={data}
+        sellers={sellers}
+        snapshots={bimonthlySnapshots}
+        liveComment={liveComment}
+        onSaveLiveComment={handleSaveLiveComment}
+        onSaveManualSnapshot={handleSaveManualSnapshot}
+        onUpdateComment={handleUpdateSnapshotComment}
+        onDeleteSnapshot={handleDeleteSnapshot}
       />
     </div>
   );
