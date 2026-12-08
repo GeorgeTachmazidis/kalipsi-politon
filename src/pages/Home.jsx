@@ -14,7 +14,7 @@ import {
   saveBimonthlySnapshot,
   updateSnapshotComment,
   deleteBimonthlySnapshot,
-} from "@/utils/bimonthlyStatsStorage";
+} from "@/bimonthlyStatsStorage";
 import {
   Upload,
   Save,
