@@ -14,6 +14,8 @@ import {
   saveBimonthlySnapshot,
   updateSnapshotComment,
   deleteBimonthlySnapshot,
+  loadLiveBimonthlyComment,
+  saveLiveBimonthlyComment,
 } from "@/bimonthlyStatsStorage";
 import {
   Upload,
@@ -64,6 +66,7 @@ export default function Home() {
   const [bimonthlySnapshots, setBimonthlySnapshots] = useState(() =>
     loadBimonthlySnapshots()
   );
+  const [liveComment, setLiveComment] = useState(() => loadLiveBimonthlyComment());
   const [selectedCounties, setSelectedCounties] = useState([]);
   const [statusMsg, setStatusMsg] = useState("");
   const fileRef = useRef(null);
@@ -100,6 +103,13 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [statusMsg]);
 
+const handleSaveLiveComment = useCallback((text) => {
+  const saved = saveLiveBimonthlyComment(text);
+  setLiveComment(saved);
+  setStatusMsg(saved ? "💬 Αποθηκεύτηκε το σχόλιο διμήνου" : "🧹 Διαγράφηκε το σχόλιο διμήνου");
+}, []);
+
+  
   const updateVisit = useCallback((id, delta) => {
     setData((prev) => ({
       ...prev,
@@ -388,7 +398,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="text-center py-5 text-[11px] text-white border-t border-slate-800 mt-4">
-        ΤΑΧΜΑΖΙΔΗΣ ΓΙΩΡΓΟΣ — 2026 V 3.0 ©
+        ΤΑΧΜΑΖΙΔΗΣ ΓΙΩΡΓΟΣ — 2026 V 3.5 ©
       </footer>
 
       {/* Modals */}
@@ -415,14 +425,17 @@ export default function Home() {
         onDelete={deleteSeller}
       />
       <BimonthlyStatsModal
-        isOpen={statsOpen}
-        onClose={() => setStatsOpen(false)}
-        data={data}
-        sellers={sellers}
-        snapshots={bimonthlySnapshots}
-        onSaveManualSnapshot={handleSaveManualSnapshot}
-        onUpdateComment={handleUpdateSnapshotComment}
-        onDeleteSnapshot={handleDeleteSnapshot}
+  isOpen={statsOpen}
+  onClose={() => setStatsOpen(false)}
+  data={data}
+  sellers={sellers}
+  snapshots={bimonthlySnapshots}
+  liveComment={liveComment}
+  onSaveLiveComment={handleSaveLiveComment}
+  onSaveManualSnapshot={handleSaveManualSnapshot}
+  onUpdateComment={handleUpdateSnapshotComment}
+  onDeleteSnapshot={handleDeleteSnapshot}
+/>
       />
     </div>
   );
