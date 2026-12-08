@@ -10,18 +10,23 @@ import {
   BarChart3,
   MessageSquare,
   TrendingUp,
+  Check,
+  Eraser,
 } from "lucide-react";
 import {
   createBimonthlySnapshot,
   compareWithPreviousSnapshot,
   exportSnapshotsToExcelCsv,
 } from "@/bimonthlyStatsStorage";
+
 export default function BimonthlyStatsModal({
   isOpen,
   onClose,
   data = {},
   sellers = {},
   snapshots = [],
+  liveComment = "",
+  onSaveLiveComment,
   onSaveManualSnapshot,
   onUpdateComment,
   onDeleteSnapshot,
@@ -31,17 +36,18 @@ export default function BimonthlyStatsModal({
   const [commentDrafts, setCommentDrafts] = useState({});
 
   useEffect(() => {
-    const map = {};
+    const map = { LIVE_CURRENT: liveComment || "" };
     snapshots.forEach((s) => {
       map[s.id] = s.comment || "";
     });
     setCommentDrafts(map);
-  }, [snapshots]);
+  }, [snapshots, liveComment]);
 
   const liveSnapshot = useMemo(() => {
     const snap = createBimonthlySnapshot({
       data,
       sellers,
+      comment: liveComment || "",
       source: "live",
     });
     return {
@@ -50,7 +56,7 @@ export default function BimonthlyStatsModal({
       periodLabel: `Τρέχον (${snap.periodLabel})`,
       isLive: true,
     };
-  }, [data, sellers]);
+  }, [data, sellers, liveComment]);
 
   const allPeriods = useMemo(
     () => [liveSnapshot, ...snapshots],
@@ -61,6 +67,24 @@ export default function BimonthlyStatsModal({
 
   const toggleAccordion = (id) => {
     setOpenId((prev) => (prev === id ? null : id));
+  };
+
+  const handleSaveCommentForPeriod = (period) => {
+    const text = commentDrafts[period.id] ?? "";
+    if (period.isLive) {
+      onSaveLiveComment?.(text);
+    } else {
+      onUpdateComment?.(period.id, text);
+    }
+  };
+
+  const handleDeleteCommentForPeriod = (period) => {
+    setCommentDrafts((prev) => ({ ...prev, [period.id]: "" }));
+    if (period.isLive) {
+      onSaveLiveComment?.("");
+    } else {
+      onUpdateComment?.(period.id, "");
+    }
   };
 
   return (
@@ -94,7 +118,7 @@ export default function BimonthlyStatsModal({
                 Στατιστικά & Καλύψεις Διμήνου
               </h2>
               <p className="text-[11px]" style={{ color: "hsl(var(--sales-muted))" }}>
-                Επισκέψεις / στόχος • Fragmented & Traditional • Σύγκριση διμήνων
+                Επισκέψεις / στόχος • Traditional & Fragmented • Σύγκριση διμήνων
               </p>
             </div>
           </div>
@@ -170,6 +194,11 @@ export default function BimonthlyStatsModal({
             const visibleSellers = onlyZero
               ? (period.sellers || []).filter((s) => s.isZero)
               : period.sellers || [];
+            const draftValue = commentDrafts[period.id] ?? "";
+            const savedValue = period.comment || "";
+            const hasSavedComment = Boolean(savedValue.trim());
+
+            let prevCategory = null;
 
             return (
               <div
@@ -318,30 +347,6 @@ export default function BimonthlyStatsModal({
                         }}
                       >
                         <div className="text-xs" style={{ color: "hsl(var(--sales-muted))" }}>
-                          Fragmented
-                        </div>
-                        <div className="mt-1 flex items-baseline justify-between">
-                          <span className="text-sm font-bold">
-                            {period.totals.fragmented.visits} /{" "}
-                            {period.totals.fragmented.target}
-                          </span>
-                          <span
-                            className="text-xs font-semibold"
-                            style={{ color: "hsl(var(--sales-accent))" }}
-                          >
-                            {period.totals.fragmented.coveragePct}%
-                          </span>
-                        </div>
-                      </div>
-
-                      <div
-                        className="rounded-lg border p-2.5"
-                        style={{
-                          backgroundColor: "hsl(var(--sales-panel))",
-                          borderColor: "hsl(var(--sales-border))",
-                        }}
-                      >
-                        <div className="text-xs" style={{ color: "hsl(var(--sales-muted))" }}>
                           Traditional
                         </div>
                         <div className="mt-1 flex items-baseline justify-between">
@@ -354,6 +359,30 @@ export default function BimonthlyStatsModal({
                             style={{ color: "hsl(var(--sales-accent))" }}
                           >
                             {period.totals.traditional.coveragePct}%
+                          </span>
+                        </div>
+                      </div>
+
+                      <div
+                        className="rounded-lg border p-2.5"
+                        style={{
+                          backgroundColor: "hsl(var(--sales-panel))",
+                          borderColor: "hsl(var(--sales-border))",
+                        }}
+                      >
+                        <div className="text-xs" style={{ color: "hsl(var(--sales-muted))" }}>
+                          Fragmented
+                        </div>
+                        <div className="mt-1 flex items-baseline justify-between">
+                          <span className="text-sm font-bold">
+                            {period.totals.fragmented.visits} /{" "}
+                            {period.totals.fragmented.target}
+                          </span>
+                          <span
+                            className="text-xs font-semibold"
+                            style={{ color: "hsl(var(--sales-accent))" }}
+                          >
+                            {period.totals.fragmented.coveragePct}%
                           </span>
                         </div>
                       </div>
@@ -394,9 +423,7 @@ export default function BimonthlyStatsModal({
                             }}
                           >
                             <th className="py-2 pr-2">Πωλητής</th>
-                            <th className="px-2 py-2">Fragmented</th>
-                            <th className="px-2 py-2">Traditional</th>
-                            <th className="px-2 py-2">Σύνολο</th>
+                            <th className="px-2 py-2">Επισκέψεις / Στόχος</th>
                             {comparison && <th className="px-2 py-2">vs Προηγ.</th>}
                             <th className="py-2 pl-2 text-right">Κάλυψη</th>
                           </tr>
@@ -405,7 +432,7 @@ export default function BimonthlyStatsModal({
                           {visibleSellers.length === 0 ? (
                             <tr>
                               <td
-                                colSpan={comparison ? 6 : 5}
+                                colSpan={comparison ? 4 : 3}
                                 className="py-4 text-center"
                                 style={{ color: "hsl(var(--sales-muted))" }}
                               >
@@ -416,73 +443,106 @@ export default function BimonthlyStatsModal({
                             visibleSellers.map((seller) => {
                               const diffInfo =
                                 comparison?.perSellerDiff?.[String(seller.id)];
+                              const isTrad = seller.category === "traditional";
+                              const showCategoryDivider = seller.category !== prevCategory;
+                              prevCategory = seller.category;
+
                               return (
-                                <tr
-                                  key={seller.id}
-                                  className="border-b last:border-b-0"
-                                  style={{
-                                    borderColor: "hsl(var(--sales-border))",
-                                    backgroundColor: seller.isZero
-                                      ? "hsl(var(--sales-selected))"
-                                      : "transparent",
-                                  }}
-                                >
-                                  <td className="py-2 pr-2 font-medium">
-                                    <div>{seller.name}</div>
-                                    {seller.isZero && (
-                                      <span
-                                        className="text-[11px] font-semibold"
-                                        style={{ color: "hsl(var(--sales-danger))" }}
-                                      >
-                                        Μηδενικός (0)
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td className="px-2 py-2">
-                                    {seller.fragmented.visits}/{seller.fragmented.target} (
-                                    {seller.fragmented.coveragePct}%)
-                                  </td>
-                                  <td className="px-2 py-2">
-                                    {seller.traditional.visits}/{seller.traditional.target} (
-                                    {seller.traditional.coveragePct}%)
-                                  </td>
-                                  <td className="px-2 py-2 font-semibold">
-                                    {seller.total.visits}/{seller.total.target}
-                                  </td>
-                                  {comparison && (
-                                    <td className="px-2 py-2 font-semibold">
-                                      {diffInfo ? (
-                                        <span
-                                          style={{
-                                            color:
-                                              diffInfo.visitsDiff >= 0
-                                                ? "hsl(var(--sales-success))"
-                                                : "hsl(var(--sales-danger))",
-                                          }}
-                                        >
-                                          {diffInfo.visitsDiff >= 0
-                                            ? `+${diffInfo.visitsDiff}`
-                                            : diffInfo.visitsDiff}
-                                        </span>
-                                      ) : (
-                                        "—"
-                                      )}
-                                    </td>
-                                  )}
-                                  <td className="py-2 pl-2 text-right font-bold">
-                                    <span
+                                <React.Fragment key={seller.id}>
+                                  {showCategoryDivider && (
+                                    <tr
                                       style={{
-                                        color: seller.isZero
-                                          ? "hsl(var(--sales-danger))"
-                                          : seller.total.coveragePct >= 80
-                                          ? "hsl(var(--sales-success))"
-                                          : "hsl(var(--sales-accent))",
+                                        backgroundColor: "hsl(var(--sales-panel))",
                                       }}
                                     >
-                                      {seller.total.coveragePct}%
-                                    </span>
-                                  </td>
-                                </tr>
+                                      <td
+                                        colSpan={comparison ? 4 : 3}
+                                        className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider"
+                                        style={{
+                                          color: isTrad
+                                            ? "hsl(var(--sales-accent))"
+                                            : "hsl(var(--sales-detail))",
+                                        }}
+                                      >
+                                        {isTrad
+                                          ? "Traditional (Κωδικοί < 200)"
+                                          : "Fragmented (Κωδικοί ≥ 200)"}
+                                      </td>
+                                    </tr>
+                                  )}
+                                  <tr
+                                    className="border-b last:border-b-0"
+                                    style={{
+                                      borderColor: "hsl(var(--sales-border))",
+                                      backgroundColor: seller.isZero
+                                        ? "hsl(var(--sales-selected))"
+                                        : isTrad
+                                        ? "rgba(56, 189, 248, 0.04)"
+                                        : "transparent",
+                                    }}
+                                  >
+                                    <td className="py-2 pr-2 font-medium">
+                                      <div className="flex items-center gap-2">
+                                        <span>{seller.name}</span>
+                                        <span
+                                          className="rounded px-1.5 py-0.2 text-[10px] font-semibold"
+                                          style={{
+                                            backgroundColor: "hsl(var(--sales-panel))",
+                                            color: isTrad
+                                              ? "hsl(var(--sales-accent))"
+                                              : "hsl(var(--sales-muted))",
+                                          }}
+                                        >
+                                          {isTrad ? "TRAD" : "FRAG"}
+                                        </span>
+                                      </div>
+                                      {seller.isZero && (
+                                        <span
+                                          className="text-[11px] font-semibold"
+                                          style={{ color: "hsl(var(--sales-danger))" }}
+                                        >
+                                          Μηδενικός (0)
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className="px-2 py-2 font-semibold">
+                                      {seller.total.visits} / {seller.total.target}
+                                    </td>
+                                    {comparison && (
+                                      <td className="px-2 py-2 font-semibold">
+                                        {diffInfo ? (
+                                          <span
+                                            style={{
+                                              color:
+                                                diffInfo.visitsDiff >= 0
+                                                  ? "hsl(var(--sales-success))"
+                                                  : "hsl(var(--sales-danger))",
+                                            }}
+                                          >
+                                            {diffInfo.visitsDiff >= 0
+                                              ? `+${diffInfo.visitsDiff}`
+                                              : diffInfo.visitsDiff}
+                                          </span>
+                                        ) : (
+                                          "—"
+                                        )}
+                                      </td>
+                                    )}
+                                    <td className="py-2 pl-2 text-right font-bold">
+                                      <span
+                                        style={{
+                                          color: seller.isZero
+                                            ? "hsl(var(--sales-danger))"
+                                            : seller.total.coveragePct >= 80
+                                            ? "hsl(var(--sales-success))"
+                                            : "hsl(var(--sales-accent))",
+                                        }}
+                                      >
+                                        {seller.total.coveragePct}%
+                                      </span>
+                                    </td>
+                                  </tr>
+                                </React.Fragment>
                               );
                             })
                           )}
@@ -490,53 +550,62 @@ export default function BimonthlyStatsModal({
                       </table>
                     </div>
 
-                    {!period.isLive && (
-                      <div
-                        className="rounded-lg border p-2.5"
-                        style={{
-                          backgroundColor: "hsl(var(--sales-panel))",
-                          borderColor: "hsl(var(--sales-border))",
-                        }}
-                      >
-                        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium">
-                          <MessageSquare className="h-3.5 w-3.5" />
-                          Σχόλια διμήνου
-                        </label>
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                          <textarea
-                            rows={2}
-                            value={commentDrafts[period.id] ?? ""}
-                            onChange={(e) =>
-                              setCommentDrafts((prev) => ({
-                                ...prev,
-                                [period.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Παρατηρήσεις διμήνου..."
-                            className="w-full rounded border bg-slate-900/70 p-2 text-xs text-white focus:outline-none"
-                            style={{ borderColor: "hsl(var(--sales-border))" }}
-                          />
-                          {typeof onUpdateComment === "function" && (
+                    <div
+                      className="rounded-lg border p-2.5"
+                      style={{
+                        backgroundColor: "hsl(var(--sales-panel))",
+                        borderColor: "hsl(var(--sales-border))",
+                      }}
+                    >
+                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium">
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Γενικά σχόλια διμήνου
+                      </label>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                        <textarea
+                          rows={2}
+                          value={draftValue}
+                          onChange={(e) =>
+                            setCommentDrafts((prev) => ({
+                              ...prev,
+                              [period.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="π.χ. Πήγε λίγο πίσω λόγω άλλου project / άδεια κωδικού..."
+                          className="w-full rounded border bg-slate-900/70 p-2 text-xs text-white focus:outline-none"
+                          style={{ borderColor: "hsl(var(--sales-border))" }}
+                        />
+                        <div className="flex shrink-0 gap-1.5 sm:flex-col">
+                          <button
+                            type="button"
+                            onClick={() => handleSaveCommentForPeriod(period)}
+                            className="inline-flex items-center justify-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold"
+                            style={{
+                              borderColor: "hsl(var(--sales-accent))",
+                              color: "hsl(var(--sales-accent))",
+                            }}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            {hasSavedComment ? "Ενημέρωση" : "Αποθήκευση"}
+                          </button>
+
+                          {(hasSavedComment || draftValue.trim().length > 0) && (
                             <button
                               type="button"
-                              onClick={() =>
-                                onUpdateComment(
-                                  period.id,
-                                  commentDrafts[period.id] ?? ""
-                                )
-                              }
-                              className="shrink-0 rounded border px-3 py-1.5 text-xs font-semibold"
+                              onClick={() => handleDeleteCommentForPeriod(period)}
+                              className="inline-flex items-center justify-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold"
                               style={{
-                                borderColor: "hsl(var(--sales-accent))",
-                                color: "hsl(var(--sales-accent))",
+                                borderColor: "hsl(var(--sales-border))",
+                                color: "hsl(var(--sales-danger))",
                               }}
                             >
-                              Αποθήκευση Σχολίου
+                              <Eraser className="h-3.5 w-3.5" />
+                              Διαγραφή σχολίου
                             </button>
                           )}
                         </div>
                       </div>
-                    )}
+                    </div>
 
                     {!period.isLive && typeof onDeleteSnapshot === "function" && (
                       <div className="flex justify-end">
