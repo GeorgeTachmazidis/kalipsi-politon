@@ -198,11 +198,22 @@ export function persistSnapshots(list) {
   }
 }
 
-export function saveBimonthlySnapshot(params) {
-  const snap = createBimonthlySnapshot(params);
+ export function saveBimonthlySnapshot(params = {}) {
+  const effectiveComment =
+    typeof params.comment === "string" ? params.comment : loadLiveBimonthlyComment();
+
+  const snap = createBimonthlySnapshot({
+    ...params,
+    comment: effectiveComment,
+  });
   const current = loadBimonthlySnapshots();
   const updated = [snap, ...current];
   persistSnapshots(updated);
+
+  if (params.source === "reset") {
+    saveLiveBimonthlyComment("");
+  }
+
   return { snapshot: snap, snapshots: updated };
 }
 
