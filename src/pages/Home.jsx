@@ -8,6 +8,13 @@ import CountyFilter from "@/components/sales/CountyFilter";
 import SellerManageModal from "@/components/sales/SellerManageModal";
 import CollapsibleSection from "@/components/sales/CollapsibleSection";
 import SellerCard from "@/components/sales/SellerCard";
+import BimonthlyStatsModal from "@/components/BimonthlyStatsModal";
+import {
+  loadBimonthlySnapshots,
+  saveBimonthlySnapshot,
+  updateSnapshotComment,
+  deleteBimonthlySnapshot,
+} from "@/utils/bimonthlyStatsStorage";
 import {
   Upload,
   Save,
@@ -15,6 +22,7 @@ import {
   Trash2,
   StickyNote,
   Settings,
+  BarChart3,
 } from "lucide-react";
 
 const LS_KEY = "sales_v3.9";
@@ -51,7 +59,11 @@ export default function Home() {
   const [activeCounty, setActiveCounty] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [sellers, setSellers] = useState(loadSellers);
+  const [bimonthlySnapshots, setBimonthlySnapshots] = useState(() =>
+    loadBimonthlySnapshots()
+  );
   const [selectedCounties, setSelectedCounties] = useState([]);
   const [statusMsg, setStatusMsg] = useState("");
   const fileRef = useRef(null);
@@ -166,15 +178,44 @@ export default function Home() {
     [data, notes]
   );
 
+  const handleSaveManualSnapshot = useCallback(() => {
+    const { snapshots: updated } = saveBimonthlySnapshot({
+      data,
+      sellers,
+      source: "manual",
+    });
+    setBimonthlySnapshots(updated);
+    setStatusMsg("📸 Αποθηκεύτηκε snapshot διμήνου");
+  }, [data, sellers]);
+
+  const handleUpdateSnapshotComment = useCallback((snapshotId, comment) => {
+    const updated = updateSnapshotComment(snapshotId, comment);
+    setBimonthlySnapshots(updated);
+    setStatusMsg("💬 Αποθηκεύτηκε το σχόλιο διμήνου");
+  }, []);
+
+  const handleDeleteSnapshot = useCallback((snapshotId) => {
+    const updated = deleteBimonthlySnapshot(snapshotId);
+    setBimonthlySnapshots(updated);
+    setStatusMsg("🗑️ Διαγράφηκε το snapshot");
+  }, []);
+
   const handleReset = useCallback(() => {
     if (window.confirm("RESET όλων των δεδομένων;")) {
+      const { snapshots: updated } = saveBimonthlySnapshot({
+        data,
+        sellers,
+        source: "reset",
+      });
+      setBimonthlySnapshots(updated);
+
       localStorage.removeItem(LS_KEY);
       localStorage.removeItem("sales_notes");
       setData({});
       setNotes({});
-      setStatusMsg("🗑️ Έγινε RESET");
+      setStatusMsg("🗑️ Έγινε RESET (κρατήθηκε snapshot)");
     }
-  }, []);
+  }, [data, sellers]);
 
   const saveNote = useCallback((id, text) => {
     setNotes((prev) => ({ ...prev, [id]: text }));
@@ -277,12 +318,13 @@ export default function Home() {
         <h1 className="text-lg md:text-xl font-bold text-sky-400 uppercase tracking-wider mb-3">
           🌐 ΚΑΛΥΨΗ ΠΩΛΗΤΩΝ Β. ΕΛΛΑΔΑΣ
         </h1>
-        <div className="grid grid-cols-3 sm:flex sm:justify-center gap-1.5">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap sm:justify-center gap-1.5">
           <ToolbarBtn icon={<Upload size={14} />} label="UPLOAD" color="bg-blue-500" onClick={() => fileRef.current?.click()} />
           <ToolbarBtn icon={<Save size={14} />} label="ΑΠΟΘΗΚΕΥΣΗ" color="bg-green-500" onClick={handleSave} />
           <ToolbarBtn icon={<Download size={14} />} label="BACKUP" color="bg-yellow-500" onClick={handleBackup} />
           <ToolbarBtn icon={<StickyNote size={14} />} label="ΣΗΜΕΙΩΣΕΙΣ" color="bg-purple-500" onClick={() => setNotesOpen(true)} />
           <ToolbarBtn icon={<Settings size={14} />} label="ΔΙΑΧΕΙΡΙΣΗ" color="bg-indigo-500" onClick={() => setManageOpen(true)} />
+          <ToolbarBtn icon={<BarChart3 size={14} />} label="ΣΤΑΤΙΣΤΙΚΑ" color="bg-cyan-600" onClick={() => setStatsOpen(true)} />
           <ToolbarBtn icon={<Trash2 size={14} />} label="RESET" color="bg-red-500" onClick={handleReset} />
           <input type="file" ref={fileRef} className="hidden" onChange={handleUpload} accept=".txt" />
         </div>
@@ -372,6 +414,16 @@ export default function Home() {
         onSave={saveSeller}
         onDelete={deleteSeller}
       />
+      <BimonthlyStatsModal
+        isOpen={statsOpen}
+        onClose={() => setStatsOpen(false)}
+        data={data}
+        sellers={sellers}
+        snapshots={bimonthlySnapshots}
+        onSaveManualSnapshot={handleSaveManualSnapshot}
+        onUpdateComment={handleUpdateSnapshotComment}
+        onDeleteSnapshot={handleDeleteSnapshot}
+      />
     </div>
   );
 }
@@ -387,4 +439,3 @@ function ToolbarBtn({ icon, label, color, onClick }) {
     </button>
   );
 }
- 
