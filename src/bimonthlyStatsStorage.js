@@ -283,6 +283,31 @@ export function exportSnapshotsToExcelCsv(periods = []) {
     });
   });
 
+const LIVE_COMMENT_KEY = "kalipsi_live_bimonthly_comment_v1";
+
+export function loadLiveBimonthlyComment() {
+  try {
+    return localStorage.getItem(LIVE_COMMENT_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveLiveBimonthlyComment(comment = "") {
+  try {
+    const clean = String(comment ?? "");
+    if (clean.trim()) {
+      localStorage.setItem(LIVE_COMMENT_KEY, clean);
+    } else {
+      localStorage.removeItem(LIVE_COMMENT_KEY);
+    }
+    return clean.trim() ? clean : "";
+  } catch {
+    return "";
+  }
+}
+
+  
   const csvContent = "\uFEFF" + lines.join("\r\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
