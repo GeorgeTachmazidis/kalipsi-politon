@@ -220,7 +220,6 @@ export function persistSnapshots(list) {
     // ignore
   }
 }
-
 export function saveBimonthlySnapshot(params = {}) {
   const effectiveComment =
     typeof params.comment === "string"
@@ -231,8 +230,12 @@ export function saveBimonthlySnapshot(params = {}) {
     ...params,
     comment: effectiveComment,
   });
+
   const current = loadBimonthlySnapshots();
-  const updated = [snap, ...current];
+  const withoutSamePeriod = current.filter(
+    (item) => item.periodId !== snap.periodId
+  );
+  const updated = [snap, ...withoutSamePeriod];
   persistSnapshots(updated);
 
   if (params.source === "reset") {
